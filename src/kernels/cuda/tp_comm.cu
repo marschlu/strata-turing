@@ -729,7 +729,7 @@ __global__ void tp_push_bytes_kernel(const uint8_t* __restrict__ src,
                                      size_t n_bytes) {
     const size_t tid = (size_t) blockIdx.x * blockDim.x + threadIdx.x;
     const size_t stride = (size_t) gridDim.x * blockDim.x;
-    const size_t n16 = n_bytes >> 4;
+    const size_t n16 = ((((uintptr_t) src | (uintptr_t) peer_dst) & 15u) == 0) ? (n_bytes >> 4) : 0;
     const uint4* s4 = reinterpret_cast<const uint4*>(src);
     uint4* d4 = reinterpret_cast<uint4*>(peer_dst);
     for (size_t i = tid; i < n16; i += stride) store_wt_u4(d4 + i, s4[i]);
@@ -739,7 +739,7 @@ __global__ void tp_push_bytes_kernel(const uint8_t* __restrict__ src,
 __global__ void tp_copy_i32_local_kernel(const int32_t* __restrict__ src, int32_t* __restrict__ dst, int64_t n_ints) {
     const int64_t tid = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
     const int64_t stride = (int64_t) gridDim.x * blockDim.x;
-    const int64_t n4 = n_ints >> 2;
+    const int64_t n4 = ((((uintptr_t) src | (uintptr_t) dst) & 15u) == 0) ? (n_ints >> 2) : 0;
     const uint4* s4 = reinterpret_cast<const uint4*>(src);
     uint4* d4 = reinterpret_cast<uint4*>(dst);
     for (int64_t i = tid; i < n4; i += stride) d4[i] = load_cv_u4(s4 + i);
@@ -749,7 +749,7 @@ __global__ void tp_copy_i32_local_kernel(const int32_t* __restrict__ src, int32_
 __global__ void __launch_bounds__(512)
 tp_qsa_push_sel_dec_kernel(const int32_t* __restrict__ src, int32_t* __restrict__ peer_dst,
                            int n_ints, volatile uint32_t* __restrict__ peer_flag, uint32_t sig_val) {
-    const int n4 = n_ints >> 2;
+    const int n4 = ((((uintptr_t) src | (uintptr_t) peer_dst) & 15u) == 0) ? (n_ints >> 2) : 0;
     const uint4* s4 = reinterpret_cast<const uint4*>(src);
     uint4* d4 = reinterpret_cast<uint4*>(peer_dst);
     for (int i = (int) threadIdx.x; i < n4; i += (int) blockDim.x) store_wt_u4(d4 + i, s4[i]);
@@ -789,7 +789,7 @@ tp_qsa_recv_sel_dec_kernel(const int32_t* __restrict__ my_src, int32_t* __restri
 #endif
     }
     __syncthreads();
-    const int n4 = n_ints >> 2;
+    const int n4 = ((((uintptr_t) my_src | (uintptr_t) dst) & 15u) == 0) ? (n_ints >> 2) : 0;
     const uint4* s4 = reinterpret_cast<const uint4*>(my_src);
     uint4* d4 = reinterpret_cast<uint4*>(dst);
     for (int i = (int) threadIdx.x; i < n4; i += (int) blockDim.x) d4[i] = load_cv_u4(s4 + i);
