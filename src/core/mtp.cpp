@@ -1984,7 +1984,7 @@ bool MtpDrafter::capture_tp2_peer_cond(int max_steps, std::string& err) {
         for (size_t i = 0; i < n; ++i) {
             size_t nd = 0;
             #if CUDART_VERSION >= 13000
-            if (cudaGraphNodeGetDependentNodes(all[i], nullptr, &nd) == cudaSuccess && nd == 0)
+            if (cudaGraphNodeGetDependentNodes(all[i], nullptr, nullptr, &nd) == cudaSuccess && nd == 0)
 #else
             if (cudaGraphNodeGetDependentNodes(all[i], nullptr, &nd) == cudaSuccess && nd == 0)
 #endif
@@ -2013,7 +2013,11 @@ bool MtpDrafter::capture_tp2_peer_cond(int max_steps, std::string& err) {
         np.conditional.type = cudaGraphCondTypeIf;
         np.conditional.size = 1;
         cudaGraphNode_t cnode = nullptr;
+        #if CUDART_VERSION >= 13000
+        if (cudaGraphAddNode(&cnode, root1, deps.empty() ? nullptr : deps.data(), nullptr, deps.size(), &np) != cudaSuccess)
+#else
         if (cudaGraphAddNode(&cnode, root1, deps.empty() ? nullptr : deps.data(), deps.size(), &np) != cudaSuccess)
+#endif
             return abort_c1(root1);
         cudaGraph_t body = np.conditional.phGraph_out[0];
         if (cudaStreamBeginCaptureToGraph(cs1_, body, nullptr, nullptr, 0, cudaStreamCaptureModeThreadLocal) != cudaSuccess)
@@ -2105,7 +2109,11 @@ bool MtpDrafter::capture_round_cond(int T, int max_steps, bool use_chain, std::s
         std::vector<cudaGraphNode_t> leaves;
         for (size_t i = 0; i < n; ++i) {
             size_t nd = 0;
+            #if CUDART_VERSION >= 13000
+            if (cudaGraphNodeGetDependentNodes(all[i], nullptr, nullptr, &nd) == cudaSuccess && nd == 0)
+#else
             if (cudaGraphNodeGetDependentNodes(all[i], nullptr, &nd) == cudaSuccess && nd == 0)
+#endif
                 leaves.push_back(all[i]);
         }
         return leaves;
@@ -2131,7 +2139,7 @@ bool MtpDrafter::capture_round_cond(int T, int max_steps, bool use_chain, std::s
         np.conditional.size = 1;
         cudaGraphNode_t cnode = nullptr;
         #if CUDART_VERSION >= 13000
-        if (cudaGraphAddNode(&cnode, root, deps.empty() ? nullptr : deps.data(), deps.size(), &np) != cudaSuccess)
+        if (cudaGraphAddNode(&cnode, root, deps.empty() ? nullptr : deps.data(), nullptr, deps.size(), &np) != cudaSuccess)
 #else
         if (cudaGraphAddNode(&cnode, root, deps.empty() ? nullptr : deps.data(), deps.size(), &np) != cudaSuccess)
 #endif
