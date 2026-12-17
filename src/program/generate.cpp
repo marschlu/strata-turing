@@ -9670,6 +9670,13 @@ int main(int argc, char** argv) {
             }
             strata::kernels::mrope_table_set(tp1->mrope);
         }
+        // a control vector (the speed projection): the TP2 peer runs every layer on its own full copy of R (the
+        // block outputs are all-reduced before the residual write), so it applies the vector too and needs the
+        // tables on this device - as each layer-split stage gets them (cvec_replicate there)
+        if (!strata::kernels::cvec_replicate(err)) {
+            std::fprintf(stderr, "strata generate: TP2 CUDA1: %s\n", err.c_str());
+            return 1;
+        }
         if (!o.ple_gguf.empty()) {
             const strata::core::WeightRef *wk = tp1->wt.find("blk.1.ple_key.weight"),
                                           *wv = tp1->wt.find("blk.1.ple_value.weight"),
